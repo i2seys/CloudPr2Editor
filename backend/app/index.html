@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<meta charset="UTF-8">
+<title>Документ</title>
+
+<p>Версия: <span id="version"></span></p>
+
+<textarea id="editor" rows="16" cols="70"></textarea>
+<br>
+
+<button onclick="save()">Отправить</button>
+<button onclick="load()">Обновить</button>
+
+<script>
+const url = '/api/v1/document'
+
+async function load() {
+    const response = await fetch(url)
+    const data = await response.json()
+
+    editor.value = data.text
+    version.textContent = data.version
+}
+
+async function save() {
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            text: editor.value,
+            baseVersion: Number(version.textContent)
+        })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+        alert(data.message)
+        return
+    }
+
+    editor.value = data.text
+    version.textContent = data.version
+}
+
+load()
+</script>
+</html>

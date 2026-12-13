@@ -1,0 +1,64 @@
+x-comet: &comet
+  build:
+    context: .
+    dockerfile: Dockerfile.comet
+  volumes:
+    - network:/network
+  tmpfs:
+    - /node
+  entrypoint: ["/bin/sh", "-ec"]
+  command:
+    - |
+      if [ "$$NODE" = node0 ] && [ ! -d /network/initial ]; then
+        cometbft testnet --v 3 --o /network/initial \
+          --hostname comet1 --hostname comet2 --hostname comet3
+      fi
+
+      cp -R "/network/initial/$$NODE" /node/home
+
+      exec cometbft node --home /node/home \
+        --abci grpc \
+        --proxy_app "$$BACKEND:26658" \
+        --rpc.laddr tcp://0.0.0.0:26657 \
+        --consensus.create_empty_blocks=false
+
+services:
+  backend1:
+    build: ./backend
+    ports: ["127.0.0.1:8081:8000"]
+    environment: {COMET_RPC: "http://comet1:26657"}
+
+  backend2:
+    build: ./backend
+    ports: ["127.0.0.1:8082:8000"]
+    environment: {COMET_RPC: "http://comet2:26657"}
+
+  backend3:
+    build: ./backend
+    ports: ["127.0.0.1:8083:8000"]
+    environment: {COMET_RPC: "http://comet3:26657"}
+
+  comet1:
+    <<: *comet
+    environment: {NODE: node0, BACKEND: backend1}
+    depends_on: [backend1]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /node/home/config/genesis.json"]
+      interval: 2s
+
+  comet2:
+    <<: *comet
+    environment: {NODE: node1, BACKEND: backend2}
+    depends_on:
+      backend2: {condition: service_started}
+      comet1: {condition: service_healthy}
+
+  comet3:
+    <<: *comet
+    environment: {NODE: node2, BACKEND: backend3}
+    depends_on:
+      backend3: {condition: service_started}
+      comet1: {condition: service_healthy}
+
+volumes:
+  network:

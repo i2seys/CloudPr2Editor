@@ -1,0 +1,36 @@
+syntax = "proto3";
+package tendermint.abci;
+
+service ABCI {
+  rpc Echo(EchoMessage) returns (EchoMessage);
+  rpc Flush(Empty) returns (Empty);
+  rpc Info(Empty) returns (InfoResult);
+  rpc InitChain(Empty) returns (Empty);
+  rpc CheckTx(Transaction) returns (Result);
+  rpc PrepareProposal(Proposal) returns (Transactions);
+  rpc ProcessProposal(Transactions) returns (Decision);
+  rpc FinalizeBlock(Block) returns (BlockResult);
+  rpc Commit(Empty) returns (Empty);
+}
+message Empty {}
+message EchoMessage { string message = 1; }
+message InfoResult {
+  int64 last_block_height = 4;
+  bytes last_block_app_hash = 5;
+}
+message Transaction { bytes tx = 1; }
+message Result { uint32 code = 1; }
+message Proposal {
+  int64 max_tx_bytes = 1;
+  repeated bytes txs = 2;
+}
+message Transactions { repeated bytes txs = 1; }
+message Decision { int32 status = 1; }
+message Block {
+  repeated bytes txs = 1;
+  int64 height = 5;
+}
+message BlockResult {
+  repeated Result tx_results = 2;
+  bytes app_hash = 5;
+}

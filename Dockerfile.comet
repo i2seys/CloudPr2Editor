@@ -1,0 +1,5 @@
+FROM golang:1.24-alpine AS build
+RUN CGO_ENABLED=0 go install github.com/cometbft/cometbft/cmd/cometbft@v0.38.17
+
+FROM alpine:3.22
+COPY --from=build /go/bin/cometbft /usr/local/bin/
